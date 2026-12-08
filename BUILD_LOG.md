@@ -910,3 +910,42 @@ can raise questions."
   the sample numbers for real results).
 
 **Tested:** 127 offline checks. Looked at it on the live link at projector size and phone size.
+
+---
+
+## v1.29-staff-tool - Heating is urgent, not an emergency; a dashboard you can click
+
+**Why (Sensei, Dec 8):** "some of the stuff in maintenance shows as emergency like heating or no heat... fix errors
+and bugs in the faculty dashboard... where I can click on stuff actually, it looks very immature and unusable."
+
+**What - heating:**
+- New HEAT pattern in agent.py ("no heat", "heater isn't working", "heating is out"...). A heating problem is an
+  URGENT repair (the handbook's 2-day deadline) even if the AI calls it an emergency. Real danger words (smoke,
+  sparks, gas, fire, flooding) are checked first and still make it an emergency.
+- CANT_WAIT (emergency repairs) now only covers a door that won't lock and an overflow.
+- The "No heat" button saves an urgent ticket. No heat now needs sign-in like any other repair.
+
+**What - Staff Dashboard, rebuilt as a working tool:**
+- Click any ticket (a table row, or Open on a Board card) and a ticket window opens over the page: the student's
+  own words, who reported it, deadline, how it came in, email status, a timeline (reported / assigned / resolved /
+  student's answer), and Status + Assigned to + Save changes. Close, the X or Esc closes it.
+- The old "Update a ticket" dropdowns at the bottom are gone (they were far from the ticket you were looking at).
+- Same look as the student page: the Avila monogram header, serif headings, no emoji anywhere (flags are words in
+  colour: Emergency, Overdue, Reopened, Urgent, On track, Resolved, Confirmed fixed).
+- The table drops the Language column (it's in the ticket window) so it fits without sideways scrolling.
+
+**What broke (the bugs behind "unusable"):**
+- The filter, toggle and view switch sat INSIDE the 5-second auto-refresh, so a menu could close in the middle of
+  a click. Now they sit outside it, and the ticket list stops refreshing while a ticket is open.
+- Found while testing: a follow-up message could LOWER a draft's urgency (urgent -> normal). _merge_draft now only
+  ever raises urgency.
+- Found while testing: selecting a table row re-ran the page in a loop (the selection stays on the row); it now only
+  acts when the row points at a different ticket.
+- Found while click-testing: after a code change Streamlit reloads config.py, so the practice copy picked up the
+  real .env settings (password, emails) until restarted. Practice copies must be restarted after every edit.
+
+**Tested:** 133 offline checks (new: no heat is urgent, heat stays urgent if the AI says emergency, smoke from the
+heater is still an emergency; open a ticket -> panel, save -> table updates; Close resumes live updates; Open on a
+board card; the student's words can't inject HTML; no emoji on the dashboard). Clicked through it in the practice
+copy (its own database, emails off) at 1440x900: row click, Board Open, a menu left open for 7 seconds stays open,
+Save, Close, X.

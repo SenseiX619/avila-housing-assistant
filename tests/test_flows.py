@@ -142,7 +142,7 @@ class AgentFlows(unittest.TestCase):
         self.assertEqual(done.kind, "ticket")
         t = done.ticket
         self.assertEqual((t["category"], t["urgency"], t["building"], t["room"]),
-                         ("Heating/AC", "emergency", "Thompson Hall", "1214"))
+                         ("Heating/AC", "urgent", "Thompson Hall", "1214"))
         self.assertIn(agent.MY_TICKET, done.options)
 
     def test_main_menu_buttons(self):
@@ -509,21 +509,34 @@ class AgentFlows(unittest.TestCase):
         self.assertEqual(len(self.store.all()), 1)
         self.assertEqual(send.call_args.kwargs["update"], "Location added")
 
-    def test_no_heat_is_an_emergency_repair(self):
-        """(b) 'My heater isn't working' -> an EMERGENCY repair (not the 2-day queue), with who to contact now"""
+    def test_no_heat_is_an_urgent_repair(self):
+        """(b) 'My heater isn't working' -> an URGENT repair (the handbook's 2 days), not an emergency"""
         self.say("My heater isn't working", channel="voice")
         reply = self.say("Thompson 1214", channel="voice")
         self.assertEqual(reply.kind, "ticket")
-        self.assertEqual(reply.ticket["urgency"], "emergency")
-        self.assertIn("RA on duty", reply.text)
-        self.assertIn(config.CAMPUS_SAFETY_PHONE, reply.text)
-        self.assertEqual(reply.calls, [agent.CALL_SAFETY])
+        self.assertEqual(reply.ticket["urgency"], "urgent")
+        self.assertIn("within 2 days", reply.text)
+        self.assertIn(config.CAMPUS_SAFETY_PHONE, reply.text, "after-hours advice is still there")
+
+    def test_heat_stays_urgent_even_if_the_ai_says_emergency(self):
+        """the AI files 'no heat' as an emergency -> still an urgent repair, not the emergency flow"""
+        with mock.patch("llm.chat_json", return_value=ai_said("emergency", building="Thompson Hall", room="1214",
+                                                               issue="No heat in the room", urgency="emergency")):
+            reply = self.say("There's no heat in my room, Thompson 1214")
+        self.assertEqual((reply.kind, reply.ticket["urgency"]), ("ticket", "urgent"))
+
+    def test_smoke_from_the_heater_is_still_an_emergency(self):
+        """a danger word always wins, even with a heater in the sentence"""
+        reply = self.say("There's smoke coming out of my heater in Thompson 1214")
+        self.assertEqual((reply.kind, reply.ticket["urgency"]), ("emergency", "emergency"))
 
     def test_cant_wait_repairs(self):
-        """no heat, a door that won't lock, an overflow can't wait; ordinary repairs keep their deadline"""
-        for message in ["There's no heat in my room", "The heating isn't working", "My heater won't turn on",
-                        "Our door won’t lock", "The toilet is overflowing", "My lock is broken"]:
+        """a door that won't lock or an overflow can't wait (emergency repair); heating is urgent; others normal"""
+        for message in ["Our door won’t lock", "The toilet is overflowing", "My lock is broken"]:
             self.assertTrue(agent.CANT_WAIT.search(message), message)
+        for message in ["There's no heat in my room", "The heating isn't working", "My heater won't turn on"]:
+            self.assertFalse(agent.CANT_WAIT.search(message), message)
+            self.assertTrue(agent.HEAT.search(message), message)
         for message in ["The sink is leaking", "My AC is not working", "The light in my closet is out"]:
             self.assertFalse(agent.CANT_WAIT.search(message), message)
         with mock.patch("llm.chat_json", return_value=ai_said("maintenance", building="Wylie Hall", room="1450",
@@ -902,7 +915,7 @@ class AgentFlows(unittest.TestCase):
         guest = {}
         self.agent.respond("My heater isn't working", guest)
         no_heat = self.agent.respond("Thompson 1230", guest)
-        self.assertEqual((no_heat.kind, no_heat.ticket["urgency"]), ("ticket", "emergency"), "no heat never waits")
+        self.assertEqual(no_heat.kind, "sign_in", "heating is a normal (urgent) repair: it needs a sign-in")
 
     def test_sign_in_brings_back_earlier_tickets(self):
         """signed in on another device -> 'Check my ticket' finds the ticket made earlier; 'my room' is offered"""
@@ -1168,37 +1181,87 @@ class Screens(unittest.TestCase):
         self.assertIn("closed", self.last_reply(at))
         self.assertEqual(TicketStore().get(code)["student_feedback"], "fixed")
 
-    def test_assign_on_the_dashboard(self):
-        """on screen: pick a team and a status, Save -> saved, and the table shows 'Assigned · Plumbing'"""
-        TicketStore().create("Wylie Hall", "1450", "Sink leaking")
+    @staticmethod
+    def notes(board) -> str:
+        """the dashboard's coloured notes (emergency, waiting, failed email, sample data) are HTML blocks"""
+        return " ".join(m.value for m in board.markdown if "class='note" in m.value)
+
+    def open_on_dashboard(self, code: str):
+        """what clicking a table row (or Open on a board card) does: the ticket's panel opens"""
         board = self.dashboard()
-        boxes = {s.label: s for s in board.selectbox}
-        boxes["New status"].set_value("Assigned")
-        boxes["Assigned to"].set_value("Plumbing")
-        next(b for b in board.button if b.label == "Save").click().run()
+        board.session_state["open_ticket"] = code
+        board.run()
         self.assertFalse(board.exception, board.exception)
-        t = TicketStore().all()[0]
+        return board
+
+    def test_assign_on_the_dashboard(self):
+        """on screen: open a ticket, pick a status and a team, Save -> saved, and the table shows it"""
+        code = TicketStore().create("Wylie Hall", "1450", "Sink leaking")["code"]
+        board = self.open_on_dashboard(code)
+        self.assertTrue(any("<div class='tp-issue'>Sink leaking</div>" in m.value for m in board.markdown))
+        board.selectbox(key=f"status_{code}").set_value("Assigned")
+        board.selectbox(key=f"team_{code}").set_value("Plumbing")
+        board.button(key=f"save_{code}").click().run()
+        self.assertFalse(board.exception, board.exception)
+        t = TicketStore().get(code)
         self.assertEqual((t["status"], t["assigned_to"]), ("Assigned", "Plumbing"))
-        self.assertTrue(any("is now Assigned (Plumbing)" in s.value for s in board.success))
+        self.assertTrue(any(f"Saved: {code} is now Assigned, assigned to Plumbing." in s.value for s in board.success))
         self.assertIn("Assigned · Plumbing", board.dataframe[0].value["Status"].tolist())
+
+    def test_open_ticket_pauses_live_updates_and_closes(self):
+        """an open ticket stops the 5-second redraw (so menus don't close under the mouse); Close resumes it"""
+        code = TicketStore().create("Wylie Hall", "1450", "Sink leaking")["code"]
+        board = self.open_on_dashboard(code)
+        self.assertTrue(any("paused while a ticket is open" in c.value for c in board.caption))
+        board.button(key="close_ticket").click().run()
+        self.assertFalse(board.exception, board.exception)
+        self.assertIsNone(board.session_state["open_ticket"])
+        self.assertFalse(any("<div class='tp-issue'>" in m.value for m in board.markdown), "the panel is gone")
+        self.assertFalse(any("paused" in c.value for c in board.caption))
+
+    def test_board_card_open_button_opens_the_ticket(self):
+        TicketStore().reset_demo()
+        board = self.dashboard()
+        board.session_state["view"] = "Board"
+        board.run()
+        board.button(key="open_AV-1012").click().run()
+        self.assertFalse(board.exception, board.exception)
+        self.assertEqual(board.session_state["open_ticket"], "AV-1012")
+        self.assertTrue(any("<div class='tp-issue'>" in m.value for m in board.markdown))
+
+    def test_ticket_panel_shows_the_students_words_safely(self):
+        code = TicketStore().create("Wylie Hall", "1450", "Sink leaking", "Plumbing",
+                                    student_message="<script>x</script> it drips")["code"]
+        panel = " ".join(m.value for m in self.open_on_dashboard(code).markdown)
+        self.assertIn("&lt;script&gt;x&lt;/script&gt; it drips", panel)
+        self.assertNotIn("<script>", panel)
+
+    def test_dashboard_is_emoji_free(self):
+        import re as regex
+        TicketStore().reset_demo()
+        board = self.dashboard()
+        shown = " ".join([m.value for m in board.markdown] + [c.value for c in board.caption]
+                         + [b.label for b in board.button] + [m.label for m in board.metric]
+                         + board.dataframe[0].value["Flag"].tolist())
+        self.assertFalse(regex.findall("[\U0001F300-\U0001FAFF☀-➿]", shown))
 
     def test_reopened_flag_on_the_dashboard(self):
         store = TicketStore()
         code = store.create("Wylie Hall", "1450", "Sink leaking")["code"]
         store.update_status(code, "Resolved")
         store.record_feedback(code, fixed=False)
-        self.assertIn("🔁 Reopened", self.dashboard().dataframe[0].value["Flag"].tolist())
+        self.assertIn("Reopened", self.dashboard().dataframe[0].value["Flag"].tolist())
 
     def test_dashboard_summary_tiles(self):
         """step 5: after Reset demo the dashboard shows response time, time to fix, on time, confirmed"""
         TicketStore().reset_demo()
         tiles = {m.label: m.value for m in self.dashboard().metric}
         self.assertEqual(tiles["Open tickets"], "7")
-        self.assertEqual(tiles["✅ Resolved"], "5")
-        self.assertEqual(tiles["⏱️ Avg response time"], "9.1 hours")
-        self.assertEqual(tiles["🔧 Avg time to fix"], "5.1 days")
-        self.assertEqual(tiles["📅 Fixed on time"], "4 of 5")
-        self.assertEqual(tiles["👍 Confirmed by students"], "4 of 5")
+        self.assertEqual(tiles["Resolved"], "5")
+        self.assertEqual(tiles["Avg response time"], "9.1 hours")
+        self.assertEqual(tiles["Avg time to fix"], "5.1 days")
+        self.assertEqual(tiles["Fixed on time"], "4 of 5")
+        self.assertEqual(tiles["Confirmed by students"], "4 of 5")
 
     def test_report_count_on_the_dashboard(self):
         store = TicketStore()
@@ -1210,13 +1273,13 @@ class Screens(unittest.TestCase):
         """on screen: Reset demo -> 1 sample question waiting (warning at the top); answer it -> sent"""
         TicketStore().reset_demo()
         board = self.dashboard()
-        self.assertTrue(any("1 student waiting for a person" in w.value for w in board.warning))
+        self.assertIn("1 student waiting for a person", self.notes(board))
         board.text_area[0].input("Yes, with your RA's OK - paint it back before move-out.")
         next(b for b in board.button if b.label == "Send answer").click().run()
         self.assertFalse(board.exception, board.exception)
         self.assertEqual(TicketStore().handoffs()[0]["status"], "Answered")
         self.assertTrue(any("Answer sent for Q-1001" in s.value for s in board.success), "Reset demo restarts Q-1001")
-        self.assertFalse(any("waiting for a person" in w.value for w in board.warning))
+        self.assertNotIn("waiting for a person", self.notes(board))
 
     def test_staff_answer_shows_in_the_chat_on_screen(self):
         at = self.chat("Can I talk to my RA about a roommate conflict that keeps getting worse?")
@@ -1234,17 +1297,17 @@ class Screens(unittest.TestCase):
         code = store.create("Wylie Hall", "1450", "Sink leaking")["code"]
         store.record_email(code, "failed: SMTPAuthenticationError: (535, b'Username and Password not accepted')")
         board = self.dashboard()
-        warnings = " ".join(w.value for w in board.warning)
+        warnings = self.notes(board)
         self.assertIn(f"The email to staff failed for {code}", warnings)
         self.assertIn("Gmail rejected the email login", warnings, "the reason in plain words")
         with mock.patch.object(notify, "send_ticket_email",
                                side_effect=lambda ticket, on_done=None, **kw: on_done("sent")) as send:
-            next(b for b in board.button if b.label == "📧 Retry emails").click().run()
+            next(b for b in board.button if b.label == "Retry emails").click().run()
         self.assertFalse(board.exception, board.exception)
         self.assertEqual(send.call_args.args[0]["code"], code)
         self.assertEqual(store.get(code)["email_status"], "sent")
         board.run()
-        self.assertFalse(any("email to staff failed" in w.value for w in board.warning))
+        self.assertNotIn("email to staff failed", self.notes(board))
 
     def test_reset_demo_says_where_the_backup_is(self):
         board = self.dashboard()
@@ -1280,7 +1343,7 @@ class Screens(unittest.TestCase):
     def test_dashboard_labels_sample_data(self):
         TicketStore().reset_demo()
         board = self.dashboard()
-        self.assertTrue(any("Sample data:" in i.value and "12 of these tickets" in i.value for i in board.info))
+        self.assertIn("<b>Sample data:</b> 12 of these tickets", self.notes(board))
         self.assertIn("Sample", board.dataframe[0].value["Student"].tolist())
 
     def card_html(self, at) -> str:
@@ -1312,7 +1375,8 @@ class Screens(unittest.TestCase):
         """dashboard Board view: one column per status with its count, tickets as cards (resolved included)"""
         TicketStore().reset_demo()
         board = self.dashboard()
-        board.radio(key="view").set_value("🗂️ Board").run()
+        board.session_state["view"] = "Board"
+        board.run()
         self.assertFalse(board.exception, board.exception)
         html_parts = " ".join(m.value for m in board.markdown)
         for status, count in [("Submitted", 3), ("Assigned", 3), ("In Progress", 1), ("Resolved", 5)]:
@@ -1351,8 +1415,9 @@ class Screens(unittest.TestCase):
     def test_emergency_alert_on_the_dashboard(self):
         """(d) on screen: an emergency shows as a red alert at the top of the dashboard"""
         self.chat("There's smoke coming from an outlet in Buchanan 502")
-        alerts = [e.value for e in self.dashboard().error]
-        self.assertTrue(any("EMERGENCY" in a and "Buchanan Hall" in a for a in alerts), alerts)
+        alerts = self.notes(self.dashboard())
+        self.assertIn("note red'><b>EMERGENCY AV-", alerts)
+        self.assertIn("Buchanan Hall, room 502", alerts)
 
     def test_tap_through_a_repair_on_screen(self):
         """(b) on screen: tap the buttons, type the room, and the ticket card appears"""

@@ -143,14 +143,16 @@ NOT_AN_EMERGENCY = re.compile(
 SAFETY_REMINDER = (f"If something is smoking, beeping or unsafe right now, call Campus Safety at "
                    f"{config.CAMPUS_SAFETY_PHONE}, or 911 if you see fire or someone is hurt.")
 
-# Repairs that can't wait in a queue: no heat (Sensei's call, Nov 11) and the handbook's "severe" examples
-# (printed p. 19: "a door cannot be locked, an overflowing sink"). They become EMERGENCY repairs: top of the
-# staff board, emailed as high priority, and the student is told who to contact right now.
+# Repairs that can't wait in a queue: the handbook's "severe" examples (printed p. 19: "a door cannot be
+# locked, an overflowing sink"). They become EMERGENCY repairs: top of the staff board, emailed as high
+# priority, and the student is told who to contact right now.
 CANT_WAIT = re.compile(
-    r"\b(no heat(ing)?|heat(ing)? (is )?(out|off|broken|not working|isn['’]?t working|stopped working)|"
-    r"heater\b.{0,25}\b(broken|out|dead|stopped|not|isn['’]?t|won['’]?t|doesn['’]?t)|"
-    r"(door|lock)\b.{0,25}\b(won['’]?t|can['’]?t|cannot|doesn['’]?t|does not|will not) (lock|close|latch)|"
+    r"\b((door|lock)\b.{0,25}\b(won['’]?t|can['’]?t|cannot|doesn['’]?t|does not|will not) (lock|close|latch)|"
     r"(lock|door lock) (is )?broken|overflow(ing|ed|s)?)\b", re.I)
+# Heating problems are URGENT (the handbook's 2-day repairs), not emergencies (Sensei's call, Dec 8).
+HEAT = re.compile(
+    r"\b(no heat(ing)?|heat(ing)? (is )?(out|off|broken|not working|isn['’]?t working|stopped working)|"
+    r"heater\b.{0,25}\b(broken|out|dead|stopped|not|isn['’]?t|won['’]?t|doesn['’]?t))\b", re.I)
 CANT_WAIT_HELP = (f"In the evening or on a weekend, also contact the RA on duty or Campus Safety at "
                   f"{config.CAMPUS_SAFETY_PHONE} now (Housing Handbook p. 19).")
 
@@ -183,7 +185,7 @@ HUMAN_PATTERN = re.compile(
     r"representative|RA)\b|\b(real|actual|live) (person|human)\b|\bhuman(,)? please\b", re.I)
 # Button -> (category, issue saved on the ticket, urgency). Urgency follows the ANALYZE_PROMPT rules.
 ISSUE_BUTTONS = {
-    "🔥 No heat": ("Heating/AC", "No heat", "emergency"),               # can't wait (see CANT_WAIT)
+    "🔥 No heat": ("Heating/AC", "No heat", "urgent"),                  # 2-day repair (see HEAT)
     "❄️ AC": ("Heating/AC", "AC not working", "urgent"),
     "💧 Leak / plumbing": ("Plumbing", "Leak or plumbing problem", "urgent"),
     "🚪 Door / lock": ("Door/Lock", "Door or lock problem", "urgent"),
@@ -444,9 +446,15 @@ class HousingAgent:
             danger = False
             if details.get("urgency") in (None, "", "null", "normal"):
                 details = dict(details, urgency="urgent")          # e.g. a beeping smoke detector: 2-day fix
-        # Repairs that can't wait (no heat, a door that won't lock, an overflow): an EMERGENCY repair, not the queue.
+        # Repairs that can't wait (a door that won't lock, an overflow): an EMERGENCY repair, not the queue.
         if not danger and CANT_WAIT.search(words) and (intent == "maintenance" or state.get("draft")):
             details = dict(details, urgency="emergency")
+        # Heating: an URGENT repair (2 days), not an emergency - even if the AI called it one. Real danger words
+        # (smoke, gas, fire, flooding) are checked above and always win.
+        elif not danger and HEAT.search(words) and (intent in ("maintenance", "emergency") or state.get("draft")):
+            intent = "maintenance"
+            if details.get("urgency") in (None, "", "null", "normal", "emergency"):
+                details = dict(details, urgency="urgent")
 
         if analysis.get("cancel") and state.get("draft"):
             state["draft"] = None
@@ -485,8 +493,8 @@ class HousingAgent:
         for key in ("building", "room", "issue", "category", "urgency"):
             value = details.get(key)
             if value and str(value).lower() not in ("null", "none", "unknown"):
-                if key == "urgency" and draft.get("urgency") == "emergency":
-                    continue                       # never downgrade an emergency
+                if key == "urgency" and URGENCY_RANK.get(str(value).lower(), 0) < URGENCY_RANK.get(draft.get("urgency"), 0):
+                    continue                       # a later message can raise urgency, never lower it
                 draft[key] = normalize_building(value) if key == "building" else str(value).strip()
         state["draft"] = draft
         return draft

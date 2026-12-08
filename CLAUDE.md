@@ -20,7 +20,9 @@ not to rebuild it. I'm learning, so explain every change in plain English.
   there are flames or someone is hurt. Fire alarm sounding -> leave the building first. Both numbers
   are always shown. Rules questions ("Can I smoke in my room?") and a beeping smoke detector get a
   one-line safety reminder and a normal reply (the detector becomes an urgent repair), not an emergency.
-- Can't-wait repairs (CANT_WAIT in agent.py: no heat, a door that won't lock, an overflow) become EMERGENCY
+- Heating (HEAT in agent.py: no heat, heater not working) is an URGENT repair (2 days), never an emergency,
+  even if the AI says so (my call, Dec 8). Smoke/fire/gas words still win.
+- Can't-wait repairs (CANT_WAIT in agent.py: a door that won't lock, an overflow) become EMERGENCY
   repairs with "contact the RA on duty or Campus Safety" (handbook p. 19). An emergency is saved and emailed
   at once, even before we know the room; the room is added to that same ticket later.
 - Lockouts: who can let them in first (housing staff / your RA / RA on duty, handbook p. 14), then any fee answer.
@@ -31,7 +33,7 @@ not to rebuild it. I'm learning, so explain every change in plain English.
   resolved_at times. The student's open chat checks its tickets every 5s and shows staff changes by itself;
   Resolved asks "Did that fix it?": yes = confirmed fixed, no = reopened + staff emailed.
 - Student sign-in (v1.23): name + @avila.edu email, or a made-up demo student (config.DEMO_STUDENTS). Normal
-  repairs need it (the report waits and goes in on sign-in); questions, emergencies, no heat and "Talk to a
+  repairs need it (the report waits and goes in on sign-in); questions, emergencies and "Talk to a
   person" never do. Names/emails are never sent to the AI and students are never emailed. The pilot would use
   Avila's Microsoft login. Demo-script rooms must not match a sample ticket's room (duplicates merge).
 - Every email's result is saved on its ticket/question (email_status). Failed ones show on the dashboard with
@@ -45,6 +47,10 @@ not to rebuild it. I'm learning, so explain every change in plain English.
 - Staff Dashboard: "How we're doing" tiles (tickets.summary(): avg response = report -> assigned, avg time to fix,
   fixed on time, confirmed by students) and requests by building (open + resolved). Reset demo loads 12 samples
   with a history. Chart colours #6B3FA0 / #B8860B passed the dataviz skill's validate_palette.py.
+- Staff Dashboard (v1.29): click a table row (or Open on a board card) -> a ticket window with the student's words,
+  deadline, history, Status / Assigned to / Save changes. No emoji (words + colour). The alerts and numbers refresh
+  every 5s; the ticket list refreshes too but PAUSES while a ticket is open, and its filters sit outside the refresh
+  (so menus never close under the mouse).
 - Staff Dashboard (second page) auto-refreshes every 5s. It flags overdue tickets using the
   handbook's deadlines (urgent/emergency: 2 days, regular: 2 weeks).
 

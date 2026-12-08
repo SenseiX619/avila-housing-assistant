@@ -96,9 +96,10 @@ The demo rooms below have **no sample ticket**, so each repair is a new ticket (
 2. **Sign in:** click **Sign in** (top right) and tap the demo student **Maria Garcia · Thompson 1230**.
    "Repairs need a name so staff know who to contact. In the pilot this is the Avila Microsoft login."
 3. **Voice repair:** tap the mic, say *"The heater in my room isn't working,"* tap stop.
-   Tap **My room · Thompson Hall, room 1230** (her room, one tap). No heat can't wait, so it's an **EMERGENCY repair**:
-   red on the dashboard, and the student is told to contact the RA on duty after hours.
-   **Switch screens: the ticket is already on the dashboard, with Maria's name.**
+   Tap **My room · Thompson Hall, room 1230** (her room, one tap). No heat is an **URGENT repair** (the handbook's
+   2-day repairs), not an emergency. **Switch screens: the ticket is already on the dashboard, with Maria's name.
+   Click it:** a window opens with her words, the deadline and the history. Set Assigned + Heating & AC, Save -
+   her chat shows the update within seconds.
 4. **Tap-only repair:** Report a repair -> Leak / plumbing -> My room · Thompson Hall, room 1230.
    No sentences to type, no waiting for the AI.
 5. **Another language:** type *"Mi baño tiene una fuga en Wylie 1470"*. The answer comes
@@ -204,6 +205,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.26-privacy` | Students can only look up their own tickets; the same answer for any other number |
 | `v1.27-classic` | Calm, professional first page: university header, no emoji, sign-in at the top right |
 | `v1.28-name` | The name up front: "Avila University · Housing & Maintenance Assistant"; fewer distractions |
+| `v1.29-staff-tool` | No heat = urgent (not emergency); click a ticket on the dashboard to manage it; no emoji |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step
