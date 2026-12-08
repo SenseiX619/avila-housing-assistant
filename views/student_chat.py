@@ -28,7 +28,7 @@ st.markdown("""<style>
             display: flex; align-items: center; justify-content: center;
             font: 600 1.55rem/1 Georgia, 'Times New Roman', serif; box-shadow: inset 0 -3px 0 #C9A227;}
   .av-uni {font-size: .7rem; letter-spacing: .22em; color: #6E6280; font-weight: 600;}
-  .av-name {font: 400 1.32rem/1.2 Georgia, 'Times New Roman', serif; color: #1F1530;}
+  .av-name {font: 400 1.38rem/1.2 Georgia, 'Times New Roman', serif; color: #1F1530;}
   .av-rule {height: 1px; background: #ECE8F1; margin: 14px 0 0;}
   /* hero */
   .av-hero {margin: 34px 0 6px;}
@@ -65,7 +65,7 @@ st.markdown("""<style>
   @media (max-width: 640px) {
     [data-testid="stMainBlockContainer"] {padding-top: 3.4rem;}   /* clear the phone's top toolbar */
     .av-hero h1 {font-size: 1.9rem;}
-    .av-name {font-size: 1.12rem;}
+    .av-name {font-size: 1.02rem; max-width: 175px;}   /* wraps to two lines, so Sign in stays on this row */
   }
 </style>""", unsafe_allow_html=True)
 
@@ -120,7 +120,7 @@ def sign_in_form() -> None:
             st.error(f"Please use your @{config.STUDENT_EMAIL_DOMAIN} email.")
         else:
             sign_in(name, email)
-    st.caption("Demo students (made up, for presentations)")
+    st.caption("Demo accounts")
     for i, demo in enumerate(config.DEMO_STUDENTS):
         label = f"{demo['name']} · {demo['building'].split()[0]} {demo['room']}"
         if st.button(label, key=f"demo_student_{i}", width="stretch"):
@@ -132,7 +132,8 @@ student = st.session_state.agent_state.get("student")
 # A horizontal container (not columns), so the logo and the account button stay on one row on a phone too.
 with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
     st.markdown("<div class='av-head'><div class='av-mark'>A</div><div><div class='av-uni'>AVILA UNIVERSITY</div>"
-                "<div class='av-name'>Housing Assistant</div></div></div>", unsafe_allow_html=True, width="content")
+                "<div class='av-name'>Housing &amp; Maintenance Assistant</div></div></div>", unsafe_allow_html=True,
+                width="content")
     if student:
         with st.popover(student["name"].split()[0], width="content"):
             st.caption(f"Signed in as **{student['name']}** ({student['email']})")
@@ -146,9 +147,8 @@ st.markdown("<div class='av-rule'></div>", unsafe_allow_html=True)
 
 # ---------- Hero: only before the conversation starts ----------
 if len(st.session_state.chat) <= 1:
-    st.markdown("<div class='av-hero'><h1>How can we help?</h1><p>Ask about campus living, request a repair, or "
-                "check on a ticket. Answers come from the official Housing Handbook, around the clock, in any "
-                "language.</p></div>", unsafe_allow_html=True)
+    st.markdown("<div class='av-hero'><h1>How can we help?</h1><p>Request a repair, check on a ticket, or ask "
+                "about living on campus - any time.</p></div>", unsafe_allow_html=True)
 
 # Phones hide the sidebar, so the emergency numbers are on the page itself - and never behind a sign-in.
 st.markdown(f"<div class='av-safety'>In an emergency, call <b>911</b> or Campus Safety at "
@@ -247,8 +247,7 @@ recording = st.audio_input(
     help="First time: click Allow when your browser asks to use the microphone. If it says permission "
          "denied, click the icon left of the web address, set Microphone to Allow, then reload the page.")
 typed = st.chat_input("Type your message")
-st.markdown("<div class='av-foot'>Avila University Housing · Prototype by Avila AI students</div>",
-            unsafe_allow_html=True)
+st.markdown("<div class='av-foot'>Avila University · Housing &amp; Maintenance</div>", unsafe_allow_html=True)
 
 user_text, channel = None, "text"
 if recording is not None:

@@ -107,8 +107,7 @@ Translate the user's text into {language}. Keep it warm and natural.
 Keep ticket IDs (like AV-1001), phone numbers, emails and building names exactly as they are.
 Return only the translation."""
 
-GREETING = ("Hello. I can answer housing questions, take repair requests and check on tickets. "
-            "Choose an option below, type, or send a voice message.")
+GREETING = "Choose an option below, or type your question."
 
 # Safety net: if the AI ever misses an emergency, these words still trigger the safety message.
 EMERGENCY_PATTERN = re.compile(

@@ -39,4 +39,4 @@ def show_qr(width: int = 200) -> None:
     png = io.BytesIO()
     segno.make(url, error="m").save(png, kind="png", scale=10, border=2, dark="#4B2A7B")
     st.image(png.getvalue(), width=width)
-    st.caption(f"**Scan to try it on your phone**  \n{url}")
+    st.caption("**Scan to open on your phone**")       # the QR is enough: the raw link looks technical

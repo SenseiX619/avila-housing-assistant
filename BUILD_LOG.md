@@ -890,3 +890,23 @@ banner, three badges, an alarm line, a sign-in box, a "Try asking" list and a re
 line; the hero goes away once the chat starts; 7 older tests now look for the new wording). Looked at it in the
 practice copy at projector size (1280x800) and phone size (375 wide): fixed on the way - the header slid under
 the phone's top toolbar, the Sign in button stacked full-width on phones, the message box was wider than the page.
+
+---
+
+## v1.28-name - The name up front, fewer distractions
+
+**Why (Sensei, Dec 8):** "where is the Avila University Maintenance agent name... remove those extra things which
+can raise questions."
+
+**What (looks only):**
+- The header now reads **AVILA UNIVERSITY / Housing & Maintenance Assistant**, and so does the browser tab
+  ("Avila Housing & Maintenance"). On a phone the name wraps to two lines so Sign in stays beside it.
+- The hero is one line: "Request a repair, check on a ticket, or ask about living on campus - any time."
+- The greeting no longer repeats the hero: "Choose an option below, or type your question."
+- The QR code no longer prints the raw tunnel address under it (it looked technical); the QR is enough.
+- The page footer reads "Avila University · Housing & Maintenance" (the student credit stays on How it works),
+  and the sign-in panel says "Demo accounts".
+- Kept on purpose: the emergency line (a safety rule) and the dashboard's "Sample data" note (so nobody takes
+  the sample numbers for real results).
+
+**Tested:** 127 offline checks. Looked at it on the live link at projector size and phone size.

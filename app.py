@@ -11,7 +11,7 @@ It sets up three pages and the sidebar menu between them:
 
 import streamlit as st
 
-st.set_page_config(page_title="Avila Housing Assistant", page_icon=":material/apartment:", layout="wide")
+st.set_page_config(page_title="Avila Housing & Maintenance", page_icon=":material/apartment:", layout="wide")
 
 page = st.navigation([
     st.Page("views/student_chat.py", title="Student Assistant", icon=":material/forum:", default=True),

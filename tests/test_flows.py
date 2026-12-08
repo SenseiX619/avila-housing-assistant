@@ -1105,8 +1105,8 @@ class Screens(unittest.TestCase):
             import phone_link
             self.assertEqual(phone_link.app_url(), "https://avila-housing.streamlit.app")
             captions = " ".join(c.value for c in self.dashboard().caption)
-        self.assertIn("Scan to try it on your phone", captions)
-        self.assertIn("https://avila-housing.streamlit.app", captions)
+        self.assertIn("Scan to open on your phone", captions)
+        self.assertNotIn("streamlit.app", captions, "the QR is enough; no raw link on screen")
 
     def test_no_qr_code_for_this_computer_only(self):
         """phones can't open 'localhost', so offline the dashboard explains how to get a phone link"""
