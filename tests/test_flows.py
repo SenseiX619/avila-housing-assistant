@@ -1246,6 +1246,30 @@ class Screens(unittest.TestCase):
         self.assertTrue(any("Sample data:" in i.value and "12 of these tickets" in i.value for i in board.info))
         self.assertIn("Sample", board.dataframe[0].value["Student"].tolist())
 
+    def card_html(self, at) -> str:
+        return next(m.value for m in at.chat_message[-1].markdown if "tcard" in m.value)
+
+    def test_ticket_card_has_a_progress_tracker(self):
+        """on screen: a new ticket's card shows Submitted as the current step, then follows staff updates"""
+        at = self.chat("My heater isn't working", "Thompson 1230")
+        card = self.card_html(at)
+        self.assertIn("class='tstep now'><span class='tdot'></span>Submitted", card)
+        self.assertIn("due by", card)
+        code = TicketStore().all()[0]["code"]
+        TicketStore().update_status(code, "In Progress", assigned_to="Heating & AC")
+        at.run()                                       # the 5-second check posts the update with its card
+        card = self.card_html(at)
+        self.assertIn("class='tstep done'><span class='tdot'>✓</span>Assigned", card)
+        self.assertIn("class='tstep now'><span class='tdot'></span>In Progress", card)
+        self.assertIn("Heating &amp; AC", card)
+
+    def test_ticket_card_text_cannot_inject_html(self):
+        """what a student typed is shown as text, never run as code on the page"""
+        code = TicketStore().create("Wylie Hall", "1460", "<img src=x onerror=alert(1)> sink", "Plumbing")["code"]
+        card = self.card_html(self.chat(f"What's the status of {code}?"))
+        self.assertIn("&lt;img src=x onerror=alert(1)&gt; sink", card)
+        self.assertNotIn("<img", card)
+
     def test_emergency_alert_on_the_dashboard(self):
         """(d) on screen: an emergency shows as a red alert at the top of the dashboard"""
         self.chat("There's smoke coming from an outlet in Buchanan 502")

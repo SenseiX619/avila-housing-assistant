@@ -799,3 +799,24 @@ they now use first names.
 **Tested:** 117 offline checks (10 new). A full dry run of the new demo script with the real AI (temporary
 database, no emails): every step worked, from the guest question to "Did that fix it?" and Talk to a person.
 In the practice copy: the sign-in box, Maria's one-tap sign-in, and the Sample data note.
+
+---
+
+## v1.24-tracker - See where your repair stands at a glance
+
+**Why (Sensei, Dec 7):** "make it look better and easier to understand", to stand next to the polished
+products leaders may have seen.
+
+**What (looks only - nothing the agent decides changed):**
+- **Progress tracker on every ticket card**, like a delivery app: Submitted -> Assigned -> In Progress -> Resolved.
+  Done steps are purple with a tick, the current step is gold. Underneath: the team working on it, the due
+  date, "confirmed fixed" / "reopened", and how many students reported it. Updates from staff arrive with the
+  card already moved on.
+- Cleaner card: urgency as a coloured label, the issue in bold, the location with a pin.
+- **Trust badges** under the banner: official handbook answers · emergencies first · any language and voice.
+- Safety: the card now escapes what a student typed, so text like `<img ...>` shows as text and can't run
+  on the page (it was inserted as raw HTML before).
+
+**Tested:** 119 offline checks (2 new: the tracker follows staff updates; typed HTML can't run). Looked at it in
+the practice copy at phone size (375 wide) and projector size (1280x800). Fixed on the way: the tracker's line ran
+through the current step's dot; the badges took three rows on a phone (shorter words now).

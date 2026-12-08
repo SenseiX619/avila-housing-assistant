@@ -195,6 +195,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.21-talk-to-a-person` | "Talk to a person": the question goes to staff (Q-1001), their answer appears in the chat |
 | `v1.22-safety-nets` | Failed staff emails show on the dashboard with a Retry button; Reset demo backs up first |
 | `v1.23-sign-in` | Students sign in (name + Avila email, demo students) to report repairs; Sample data label |
+| `v1.24-tracker` | Ticket cards show a progress tracker (Submitted -> Assigned -> In Progress -> Resolved); trust badges |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step

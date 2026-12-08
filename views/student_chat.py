@@ -2,7 +2,9 @@
 views/student_chat.py - the student-facing chat screen (voice + text).
 """
 
+import html
 import re
+from datetime import datetime
 
 import streamlit as st
 
@@ -21,7 +23,31 @@ st.markdown("""<style>
   .avila-banner h1 {color: #fff; font-size: 1.6rem; margin: 0; padding: 0;}
   .avila-banner p {color: #F2C14E; margin: 4px 0 0 0; font-weight: 600;}
   .sources {font-size: 0.8rem; color: #888;}
-  .safety-line {color: #A93226; font-size: 0.9rem; margin: -4px 0 8px 2px;}
+  .safety-line {color: #A93226; font-size: 0.9rem; margin: 0 0 8px 2px;}
+  .badges {display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 8px;}
+  .badges span {background: #F4EFFA; color: #4B2A7B; font-size: 0.78rem; font-weight: 600;
+                padding: 3px 10px; border-radius: 999px;}
+  /* ticket card: what, where, how urgent, and a delivery-style progress tracker */
+  .tcard {border-left: 6px solid #4B2A7B; background: #fff; box-shadow: 0 1px 5px rgba(75,42,123,.18);
+          padding: 12px 14px 10px; border-radius: 10px; margin-top: 8px;}
+  .thead {display: flex; justify-content: space-between; align-items: center; gap: 8px;}
+  .chip {color: #fff; font-size: 0.7rem; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+         letter-spacing: .03em; white-space: nowrap;}
+  .tissue {font-weight: 600; margin-top: 4px;}
+  .twhere {font-size: 0.85rem; color: #555;}
+  .tsteps {display: flex; margin: 12px 0 2px;}
+  .tstep {flex: 1; position: relative; text-align: center; font-size: 0.72rem; color: #8a8494;}
+  .tstep:before {content: ''; position: absolute; top: 10px; left: -50%; width: 100%; height: 3px;
+                 background: #E3DDEC; z-index: 0;}
+  .tstep:first-child:before {display: none;}
+  .tstep.done:before, .tstep.now:before {background: #6B3FA0;}
+  .tdot {display: flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+         margin: 0 auto 4px; border-radius: 50%; background: #E3DDEC; color: #fff; font-size: 0.75rem;
+         position: relative; z-index: 1;}
+  .tstep.done .tdot {background: #6B3FA0;}
+  .tstep.now .tdot {background: #F2C14E; box-shadow: 0 0 0 4px rgba(242,193,78,.35);}
+  .tstep.done, .tstep.now {color: #4B2A7B; font-weight: 600;}
+  .textra {font-size: 0.8rem; color: #4B2A7B; margin-top: 6px;}
   [data-testid="stMainBlockContainer"] {max-width: 880px;}   /* keep the chat narrow and readable */
 </style>""", unsafe_allow_html=True)
 st.markdown("""<div class="avila-banner">
@@ -29,6 +55,9 @@ st.markdown("""<div class="avila-banner">
   <p>Ask about campus living, report a repair, or check a ticket - 24/7.</p>
 </div>
 """, unsafe_allow_html=True)
+st.markdown("<div class='badges'><span>📖 Official handbook answers</span>"
+            "<span>🚨 Emergencies first</span><span>🌐 Any language · voice</span></div>",
+            unsafe_allow_html=True)
 
 
 @st.cache_resource
@@ -107,14 +136,41 @@ with st.sidebar:
         st.session_state.clear()
         st.rerun()
 
+STEPS = ["Submitted", "Assigned", "In Progress", "Resolved"]
+
+
 def ticket_card(t: dict) -> None:
-    colour = {"emergency": "#C0392B", "urgent": "#E67E22"}.get(t["urgency"], "#4B2A7B")
-    st.markdown(f"""<div style="border-left:6px solid {colour};background:rgba(75,42,123,.07);
-        padding:10px 14px;border-radius:8px;margin-top:6px">
-        <b>🎫 {t['code']}</b> &nbsp;·&nbsp; {t['status']} &nbsp;·&nbsp;
-        <span style="color:{colour};font-weight:700">{t['urgency'].upper()}</span><br>
-        {t['issue']}<br><small>{t['building']}, room {t['room']} · {t['category']}</small></div>""",
-                unsafe_allow_html=True)
+    """The ticket as a card: what, where, how urgent, and where it stands - a progress tracker like a
+    delivery app (done steps purple with a tick, the current step gold). Text is escaped: it can come
+    from what a student typed."""
+    e = lambda value: html.escape(str(value or ""))
+    colour = {"emergency": "#C0392B", "urgent": "#B9510E"}.get(t["urgency"], "#4B2A7B")
+    resolved = t["status"] == "Resolved"
+    current = STEPS.index(t["status"]) if t["status"] in STEPS else 0
+    steps = ""
+    for i, step in enumerate(STEPS):
+        state = "done" if i < current or resolved else "now" if i == current else ""
+        steps += (f"<div class='tstep {state}'><span class='tdot'>{'✓' if state == 'done' else ''}</span>"
+                  f"{step}</div>")
+    extra = []
+    if t.get("assigned_to"):
+        extra.append(f"👷 {e(t['assigned_to'])}")
+    if not resolved and t.get("due_at"):
+        extra.append(f"⏱️ due by {datetime.fromisoformat(t['due_at']).strftime('%b %d')}")
+    if t.get("student_feedback") == "fixed":
+        extra.append("👍 confirmed fixed")
+    elif t.get("student_feedback") == "not fixed":
+        extra.append("🔁 reopened")
+    if (t.get("reports") or 1) > 1:
+        extra.append(f"👥 {t['reports']} reports")
+    card = (f"<div class='tcard' style='border-left-color:{colour}'>"
+            f"<div class='thead'><b>🎫 {e(t['code'])}</b>"
+            f"<span class='chip' style='background:{colour}'>{e(t['urgency']).upper()}</span></div>"
+            f"<div class='tissue'>{e(t['issue'])}</div>"
+            f"<div class='twhere'>📍 {e(t['building'])}, room {e(t['room'])} · {e(t.get('category'))}</div>"
+            f"<div class='tsteps'>{steps}</div>"
+            + (f"<div class='textra'>{' · '.join(extra)}</div>" if extra else "") + "</div>")
+    st.markdown(card, unsafe_allow_html=True)
 
 
 # Show the conversation so far
