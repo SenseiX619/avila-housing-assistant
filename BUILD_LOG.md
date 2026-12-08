@@ -842,3 +842,25 @@ whole dashboard stopped loading. The tests caught it at once (17 failed); fixed 
 **Tested:** 121 offline checks (2 new: Board view columns and counts; the How it works page). Looked at it in the
 practice copy: the dashboard and Board view at projector size (1280x800), the Board view surviving the 5-second
 refresh, and How it works at projector and phone size.
+
+---
+
+## v1.26-privacy - Students can only look up their own tickets
+
+**What was wrong (found while answering "how is security handled?", Dec 7):** anyone could type "what's the status
+of AV-1005?" and see someone else's problem and room. Ticket numbers run in order, so they are easy to guess -
+and a leader could have tried it live.
+
+**Fix (`agent._handle_status`):** a ticket is shown only if it's the student's: reported (or joined as a roommate)
+in this chat, or reported with the email they signed in with - so it still works on their other devices.
+Any other number gets **the same answer as a number that doesn't exist** ("I couldn't find AV-1005 among your
+tickets. For privacy, I only show tickets you reported"), so nobody can probe which numbers exist. No details,
+no ticket card, and the chat doesn't start watching it. Staff still see everything on the dashboard.
+The How it works page now says so ("Your tickets only").
+
+**Limit (honest):** sign-in isn't verified yet, so someone who knows a student's email could sign in as them.
+The pilot fixes that with Avila's Microsoft sign-in.
+
+**Tested:** 125 offline checks (4 new: someone else's ticket, guests, the owner on another device, a roommate who
+joined the ticket; 4 older tests now give their tickets an owner). With the real AI (temporary database, no
+emails): a stranger, signed in or not, was refused AV-1005; Maria saw her own ticket.

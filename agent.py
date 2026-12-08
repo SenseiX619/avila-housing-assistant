@@ -727,11 +727,24 @@ class HousingAgent:
             return AgentReply(self._say("Sure! What's your ticket number? It looks like AV-1001.", language),
                               kind="ask_details")
         ticket = self.tickets.get(code)
-        if not ticket:
-            return AgentReply(self._say(f"I couldn't find ticket {code}. Can you double-check the number?",
-                                        language), kind="status")
+        if not ticket or not self._is_mine(ticket, state):
+            # Privacy: only the student's own tickets. The SAME answer whether the ticket exists or not, so nobody
+            # can find out which numbers exist (they run in order, so they're easy to guess).
+            text = (f"I couldn't find {code} among your tickets. For privacy, I only show tickets you reported"
+                    + ("." if state.get("student") else
+                       " - if it's yours, sign in at the top with the Avila email you used."))
+            write_log({"event": "status_not_shown", "ticket": code})
+            return AgentReply(self._say(text, language), kind="status", options=[MY_TICKET, REPAIR, QUESTION])
+        if code not in state["my_tickets"]:
+            state["my_tickets"].append(code)
         state["seen"][code] = ticket["status"]                    # watch it: staff updates show up in this chat
         return self._status_reply(ticket, language, state)
+
+    @staticmethod
+    def _is_mine(ticket: dict, state: dict) -> bool:
+        """Reported (or joined as a roommate) in this chat, or by the email this student signed in with."""
+        email = (state.get("student") or {}).get("email")
+        return ticket["code"] in state.get("my_tickets", []) or bool(email and ticket.get("student_email") == email)
 
     def _status_reply(self, ticket: dict, language: str, state: dict, update: bool = False) -> AgentReply:
         """Where a ticket stands, in plain words. A resolved ticket asks "Did that fix it?"."""

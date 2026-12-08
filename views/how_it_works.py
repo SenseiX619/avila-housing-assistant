@@ -70,7 +70,8 @@ st.markdown("<div class='hw-h'>Safety by design</div><div class='cards'>" + "".j
 PRIVACY = [
     ("🎓 No student records", "No grades, IDs or records - only the repair details, and a name and Avila email to sign in."),
     ("🤖 Names stay out of the AI", "Students' names and emails are never sent to the AI."),
-    ("🔒 Staff only", "The staff dashboard, where every ticket is listed, needs a password."),
+    ("🔒 Your tickets only", "Students can only look up tickets they reported. The staff dashboard, where every "
+                            "ticket is listed, needs a password."),
     ("🧪 Demo data today", "Every ticket in the demo is made up. A pilot would go through Avila IT's privacy review "
                           "and use Avila's own Microsoft sign-in."),
 ]

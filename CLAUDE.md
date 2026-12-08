@@ -24,7 +24,8 @@ not to rebuild it. I'm learning, so explain every change in plain English.
   repairs with "contact the RA on duty or Campus Safety" (handbook p. 19). An emergency is saved and emailed
   at once, even before we know the room; the room is added to that same ticket later.
 - Lockouts: who can let them in first (housing staff / your RA / RA on duty, handbook p. 14), then any fee answer.
-- Checks ticket status ("what's happening with AV-1003?").
+- Checks ticket status ("what's happening with AV-1003?") - only the student's OWN tickets (reported in this chat,
+  or by the email they signed in with). Any other number gets the same "couldn't find" answer (v1.26).
 - Replies in the student's language (Spanish, Urdu, etc.); tickets are saved in English for staff.
 - Ticket life: Submitted -> Assigned (to a team, config.ASSIGNEES) -> In Progress -> Resolved, with assigned_at /
   resolved_at times. The student's open chat checks its tickets every 5s and shows staff changes by itself;

@@ -201,6 +201,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.23-sign-in` | Students sign in (name + Avila email, demo students) to report repairs; Sample data label |
 | `v1.24-tracker` | Ticket cards show a progress tracker (Submitted -> Assigned -> In Progress -> Resolved); trust badges |
 | `v1.25-board` | Dashboard Board view, card tiles and LIVE marker; new "How it works" page |
+| `v1.26-privacy` | Students can only look up their own tickets; the same answer for any other number |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step

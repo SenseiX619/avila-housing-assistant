@@ -275,12 +275,12 @@ class AgentFlows(unittest.TestCase):
         self.assertIn("In Progress", self.say("What's the status of my ticket?").text)
 
     def test_e_status_in_a_new_conversation_asks_for_the_number(self):
-        """(e) new conversation: asks for the ticket number, then looks it up"""
-        code = self.store.create("Wylie Hall", "1408", "Sink leaking")["code"]
+        """(e) new conversation: asks for the ticket number, then looks it up (it's this student's ticket)"""
+        code = self.store.create("Wylie Hall", "1408", "Sink leaking", student_email="test.student@avila.edu")["code"]
         self.assertEqual(self.say("What's the status of my ticket?").kind, "ask_details")
         reply = self.say(f"It's {code}")
         self.assertEqual(reply.kind, "status")
-        self.assertIn(code, reply.text)
+        self.assertIn(f"Ticket {code} (Sink leaking", reply.text)
 
     def test_e_unknown_ticket_number(self):
         """(e) a ticket number that doesn't exist -> says so instead of guessing"""
@@ -597,7 +597,7 @@ class AgentFlows(unittest.TestCase):
 
     def test_status_says_who_has_it(self):
         """(e) status -> 'Assigned to Plumbing', then 'In Progress (Plumbing is on it)'"""
-        code = self.store.create("Wylie Hall", "1450", "Sink leaking")["code"]
+        code = self.store.create("Wylie Hall", "1450", "Sink leaking", student_email="test.student@avila.edu")["code"]
         self.store.update_status(code, "Assigned", assigned_to="Plumbing")
         self.assertIn("Assigned to Plumbing", self.say(f"What's the status of {code}?").text)
         self.store.update_status(code, "In Progress")
@@ -616,7 +616,7 @@ class AgentFlows(unittest.TestCase):
         self.assertEqual(self.agent.ticket_updates(self.state), [], "each change is told once")
 
     def resolve_and_check(self):
-        code = self.store.create("Wylie Hall", "1450", "Sink leaking")["code"]
+        code = self.store.create("Wylie Hall", "1450", "Sink leaking", student_email="test.student@avila.edu")["code"]
         self.say(f"What's the status of {code}?")                 # this chat now watches the ticket
         self.store.update_status(code, "Resolved", assigned_to="Plumbing")
         update = self.agent.ticket_updates(self.state)[0]
@@ -951,6 +951,43 @@ class AgentFlows(unittest.TestCase):
                                    student_email="maria.garcia.demo@avila.edu")
         self.assertIn("Reported by: Maria Garcia <maria.garcia.demo@avila.edu>", notify.ticket_email(ticket).get_content())
 
+    # ---------- privacy: students see only their own tickets (v1.26) ----------
+    def test_cannot_look_up_someone_elses_ticket(self):
+        """someone else's ticket number -> the same 'couldn't find' answer as a number that doesn't exist"""
+        theirs = self.store.create("Wylie Hall", "1460", "Sink leaking", student_email="someone.else@avila.edu")["code"]
+        other = self.say(f"What's the status of {theirs}?")
+        missing = self.say("What's the status of AV-9999?")
+        self.assertIn(f"I couldn't find {theirs} among your tickets", other.text)
+        self.assertNotIn("Sink leaking", other.text)
+        self.assertIsNone(other.ticket, "no ticket card either")
+        self.assertEqual(other.text.replace(theirs, "X"), missing.text.replace("AV-9999", "X"),
+                         "exists or not: the same answer, so numbers can't be probed")
+        self.assertNotIn(theirs, self.state["seen"], "and this chat doesn't watch it")
+
+    def test_guest_sees_tickets_from_their_own_chat_only(self):
+        """a guest's emergency ticket is theirs in that chat; another guest can't see it"""
+        guest, stranger = {}, {}
+        code = self.agent.respond("There's smoke coming from an outlet in Buchanan 520", guest).ticket["code"]
+        self.assertEqual(self.agent.respond(f"What's the status of {code}?", guest).kind, "status")
+        refused = self.agent.respond(f"What's the status of {code}?", stranger)
+        self.assertIn("sign in at the top with the Avila email you used", refused.text)
+        self.assertIsNone(refused.ticket)
+
+    def test_signed_in_student_finds_their_ticket_by_number_on_any_device(self):
+        code = self.store.create("Wylie Hall", "1460", "Sink leaking", student_email="maria.garcia.demo@avila.edu")["code"]
+        phone = {}
+        self.agent.sign_in(phone, "Maria Garcia", "maria.garcia.demo@avila.edu")
+        reply = self.agent.respond(f"What's the status of {code}?", phone)
+        self.assertIn(f"Ticket {code} (Sink leaking", reply.text)
+
+    def test_roommate_can_follow_the_ticket_they_joined(self):
+        with self.sink(room="1460"):
+            code = self.say("My sink is leaking, Wylie 1460").ticket["code"]
+        roommate = signed_in("Roommate", "roommate@avila.edu")
+        with self.sink(room="1460", issue="Sink is leaking"):
+            self.agent.respond("Our sink is leaking, Wylie 1460", roommate)
+        self.assertIn(f"Ticket {code}", self.agent.respond(f"What's the status of {code}?", roommate).text)
+
     def test_ticket_email_content_and_sending(self):
         """the email says what, where, how urgent and the deadline, and goes to TICKET_EMAIL_TO"""
         ticket = self.store.create("Thompson Hall", "1214", "Heater not working", "Heating/AC", "urgent",
@@ -1265,7 +1302,8 @@ class Screens(unittest.TestCase):
 
     def test_ticket_card_text_cannot_inject_html(self):
         """what a student typed is shown as text, never run as code on the page"""
-        code = TicketStore().create("Wylie Hall", "1460", "<img src=x onerror=alert(1)> sink", "Plumbing")["code"]
+        code = TicketStore().create("Wylie Hall", "1460", "<img src=x onerror=alert(1)> sink", "Plumbing",
+                                    student_email=config.DEMO_STUDENTS[0]["email"])["code"]   # signed in as her
         card = self.card_html(self.chat(f"What's the status of {code}?"))
         self.assertIn("&lt;img src=x onerror=alert(1)&gt; sink", card)
         self.assertNotIn("<img", card)
