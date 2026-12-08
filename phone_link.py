@@ -33,10 +33,10 @@ def show_qr(width: int = 200) -> None:
     """QR code + link for phones, or a hint when the app only runs on this computer."""
     url = app_url()
     if not url:
-        st.caption("📱 **Phone link:** put the app online first (README: *Deploy it online*). "
+        st.caption("**Phone link:** put the app online first (README: *Deploy it online*). "
                    "A QR code for phones then appears here.")
         return
     png = io.BytesIO()
     segno.make(url, error="m").save(png, kind="png", scale=10, border=2, dark="#4B2A7B")
     st.image(png.getvalue(), width=width)
-    st.caption(f"📱 **Scan to try it on your phone**  \n{url}")
+    st.caption(f"**Scan to try it on your phone**  \n{url}")

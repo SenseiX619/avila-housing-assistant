@@ -107,7 +107,8 @@ Translate the user's text into {language}. Keep it warm and natural.
 Keep ticket IDs (like AV-1001), phone numbers, emails and building names exactly as they are.
 Return only the translation."""
 
-GREETING = "Hi! I'm the Avila Housing Assistant. Tap a button, type, or use the 🎤 - I'll answer in writing."
+GREETING = ("Hello. I can answer housing questions, take repair requests and check on tickets. "
+            "Choose an option below, type, or send a voice message.")
 
 # Safety net: if the AI ever misses an emergency, these words still trigger the safety message.
 EMERGENCY_PATTERN = re.compile(
@@ -199,8 +200,8 @@ EXAMPLE_QUESTIONS = ["Can my friend stay over?", "I'm locked out. Is there a fee
 ROOM_ONLY = re.compile(r"^\W*(?:room|rm)?\W*([a-z]?\d{1,4}[a-z]?)\W*$", re.I)      # "1214", "Room 1214.", "1210B"
 # "Wylie Hall, room 1450" - the button we offer when a room belongs to a different hall (also works typed)
 HALL_AND_ROOM = re.compile(rf"^\W*({'|'.join(map(re.escape, config.BUILDINGS))}),? room (\w+)\W*$", re.I)
-CALL_SAFETY = ("📞 Call Campus Safety", "tel:+1" + re.sub(r"\D", "", config.CAMPUS_SAFETY_PHONE))
-CALL_911 = ("📞 Call 911", "tel:911")
+CALL_SAFETY = ("Call Campus Safety", "tel:+1" + re.sub(r"\D", "", config.CAMPUS_SAFETY_PHONE))
+CALL_911 = ("Call 911", "tel:911")
 
 BUTTONS = {*MAIN_MENU, *ISSUE_BUTTONS, SOMETHING_ELSE, FIXED_YES, FIXED_NO, *config.BUILDINGS}
 ASK_FOR_QUESTION = "Sure. What would you like to ask housing staff? Type it (or use the mic) and I'll send it to them."
@@ -750,7 +751,7 @@ class HousingAgent:
         """Where a ticket stands, in plain words. A resolved ticket asks "Did that fix it?"."""
         status, who = ticket["status"], ticket.get("assigned_to")
         name = f"{ticket['code']} ({ticket['issue']}, {ticket['building']} {ticket['room']})"
-        text = f"📬 Update: ticket {name} is now " if update else f"Ticket {name} is "
+        text = f"Update: ticket {name} is now " if update else f"Ticket {name} is "
         text += {"Submitted": "Submitted. Housing staff have it and will assign it soon.",
                  "Assigned": f"Assigned{' to ' + who if who else ''}.",
                  "In Progress": f"In Progress{' (' + who + ' is on it)' if who else ''}.",
@@ -859,7 +860,7 @@ class HousingAgent:
             handoff = self.tickets.get_handoff(code)
             if handoff and handoff["status"] == "Answered" and last_told != "Answered":
                 state["questions"][code] = "Answered"
-                text = f"💬 Housing staff answered your question ({code}): {handoff['answer']}"
+                text = f"Housing staff answered your question ({code}): {handoff['answer']}"
                 reply = AgentReply(self._say(text, state.get("language", "English")), kind="status",
                                    options=[QUESTION, HUMAN, REPAIR])
                 state.setdefault("history", []).append({"role": "assistant", "content": reply.text})
@@ -871,7 +872,7 @@ class HousingAgent:
         state["last_question"] = message               # "Talk to a person" right after sends this question
         hits = self.retriever.search(query, k=4)
         if not hits:
-            text = (f"I couldn't find that in the Housing Handbook. Tap \"{HUMAN}\" and I'll send your question "
+            text = (f"I couldn't find that in the Housing Handbook. Choose \"Talk to a person\" and I'll send your question "
                     f"to housing staff, or email {config.HOUSING_EMAIL}.")
             return AgentReply(self._say(text, language), options=[HUMAN, QUESTION, REPAIR])
 

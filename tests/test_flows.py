@@ -1078,12 +1078,12 @@ class Screens(unittest.TestCase):
         """(a) on screen: the answer shows a 'Sources: ... page' line"""
         reply = self.last_reply(self.chat("Can my friend stay over this weekend?"))
         self.assertIn("(Handbook p.", reply)
-        self.assertIn("Sources:", reply)
+        self.assertIn("Source: Avila Housing Handbook", reply)
 
     def test_repair_ticket_appears_on_the_dashboard(self):
         """(b) on screen: a repair made in the chat shows up on the staff dashboard"""
         reply = self.last_reply(self.chat("My heater isn't working", "Thompson 1214"))
-        self.assertIn("🎫 AV-", reply)
+        self.assertIn("<span class='tcode'>AV-", reply)
         board = self.dashboard()
         self.assertEqual(next(m.value for m in board.metric if m.label == "Open tickets"), "1")
         self.assertIn("Thompson Hall 1214", board.dataframe[0].value["Where"].tolist())
@@ -1254,7 +1254,7 @@ class Screens(unittest.TestCase):
     def test_sign_in_on_screen(self):
         """on screen: the emergency line shows before sign-in; a bad email is refused; a demo student signs in"""
         at = self.chat(sign_in=False)
-        self.assertTrue(any("no sign-in needed" in m.value for m in at.markdown))
+        self.assertTrue(any("No sign-in needed" in m.value for m in at.markdown))
         inputs = {i.label: i for i in at.text_input}
         inputs["Your name"].input("Maria")
         inputs["Avila email"].input("maria@gmail.com")
@@ -1274,7 +1274,7 @@ class Screens(unittest.TestCase):
         self.assertEqual(TicketStore().all(), [])
         at.button(key="demo_student_0").click().run()
         self.assertFalse(at.exception, at.exception)
-        self.assertIn("🎫 AV-", self.last_reply(at))
+        self.assertIn("<span class='tcode'>AV-", self.last_reply(at))
         self.assertEqual(TicketStore().all()[0]["student_name"], "Maria Garcia")
 
     def test_dashboard_labels_sample_data(self):
@@ -1291,7 +1291,7 @@ class Screens(unittest.TestCase):
         at = self.chat("My heater isn't working", "Thompson 1230")
         card = self.card_html(at)
         self.assertIn("class='tstep now'><span class='tdot'></span>Submitted", card)
-        self.assertIn("due by", card)
+        self.assertIn("Due by", card)
         code = TicketStore().all()[0]["code"]
         TicketStore().update_status(code, "In Progress", assigned_to="Heating & AC")
         at.run()                                       # the 5-second check posts the update with its card
@@ -1330,6 +1330,24 @@ class Screens(unittest.TestCase):
                      "One hall, one semester", config.CAMPUS_SAFETY_PHONE]:
             self.assertIn(part, text)
 
+    def test_first_page_is_calm_and_emoji_free(self):
+        """the first page: header, one question, the emergency line - and no emoji anywhere on it"""
+        import re as regex
+        at = self.chat(sign_in=False)
+        shown = " ".join([m.value for m in at.markdown] + [c.value for c in at.caption])
+        self.assertIn("How can we help?", shown)
+        self.assertIn("AVILA UNIVERSITY", shown)
+        self.assertIn(config.CAMPUS_SAFETY_PHONE, shown)
+        emoji = regex.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+        self.assertFalse(emoji.findall(shown), "no emoji in the page text")
+        labels = list(at.pills[0].options)                  # the buttons as shown on screen
+        self.assertEqual(labels[0], "Report a repair")
+        self.assertFalse(any(emoji.findall(label) for label in labels))
+
+    def test_hero_goes_away_once_the_conversation_starts(self):
+        at = self.chat("Can my friend stay over this weekend?")
+        self.assertFalse(any("How can we help?" in m.value for m in at.markdown))
+
     def test_emergency_alert_on_the_dashboard(self):
         """(d) on screen: an emergency shows as a red alert at the top of the dashboard"""
         self.chat("There's smoke coming from an outlet in Buchanan 502")
@@ -1344,7 +1362,7 @@ class Screens(unittest.TestCase):
             self.assertFalse(at.exception, at.exception)
         self.assertIn("room number in Wylie Hall", self.last_reply(at))
         at.chat_input[0].set_value("1408").run()
-        self.assertIn("🎫 AV-", self.last_reply(at))
+        self.assertIn("<span class='tcode'>AV-", self.last_reply(at))
         self.assertEqual(len(at.pills), 1, "buttons only under the latest answer")
 
     def record(self, audio: bytes):
@@ -1361,7 +1379,8 @@ class Screens(unittest.TestCase):
         """(b) on screen: a recording is transcribed, shown with 🎤, and answered"""
         at = self.record(wav(0.2))
         said = [m.markdown[0].value for m in at.chat_message if m.name == "user"]
-        self.assertEqual(said, ["🎤 The heater in my room is not working"])
+        self.assertEqual(said, ["The heater in my room is not working"])
+        self.assertIn("Voice message", [c.value for c in at.chat_message[1].caption])
         self.assertIn("hall", self.last_reply(at).lower())
 
     def test_silent_recording_shows_a_mic_warning_and_is_logged(self):

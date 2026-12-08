@@ -864,3 +864,29 @@ The pilot fixes that with Avila's Microsoft sign-in.
 **Tested:** 125 offline checks (4 new: someone else's ticket, guests, the owner on another device, a roommate who
 joined the ticket; 4 older tests now give their tickets an owner). With the real AI (temporary database, no
 emails): a stranger, signed in or not, was refused AV-1005; Maria saw her own ticket.
+
+---
+
+## v1.27-classic - A calm, professional first page
+
+**Why (Sensei, Dec 8):** "too much info on the first page... it looks immature... remove the childish icons. I am
+presenting this as someone who can change the face of Avila University." Fair: the first screen had a gradient
+banner, three badges, an alarm line, a sign-in box, a "Try asking" list and a red sidebar box - all at once.
+
+**What (looks only - nothing the agent decides changed):**
+- **A university header:** a purple "A" monogram with a gold edge, "AVILA UNIVERSITY / Housing Assistant" in a
+  serif type, and a discreet **Sign in** button at the top right (the form and the demo students open from it).
+- **One clear question:** "How can we help?" with one supporting line. It disappears once the conversation starts.
+- **No emoji on the page.** Button labels are shown as plain text (the agent still uses its own labels inside),
+  chat avatars are simple line icons, the ticket card uses words ("Assigned to Plumbing · Due by Dec 10"), and
+  the menu uses line icons. The agent's own sentences lost their emoji ("Update: ...", "Call Campus Safety").
+- **The emergency line stays** (a safety rule), as one quiet line: "In an emergency, call 911 or Campus Safety at
+  816-985-6079. No sign-in needed."
+- **Removed:** the badges, the "Try asking" list and the red sidebar box. The sidebar is just New conversation and
+  the phone QR code.
+- A refined ticket card (outlined urgency label, thinner tracker, gold ring on the current step) and a quiet footer.
+
+**Tested:** 127 offline checks (2 new: the first page has no emoji and shows the header, question and emergency
+line; the hero goes away once the chat starts; 7 older tests now look for the new wording). Looked at it in the
+practice copy at projector size (1280x800) and phone size (375 wide): fixed on the way - the header slid under
+the phone's top toolbar, the Sign in button stacked full-width on phones, the message box was wider than the page.

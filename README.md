@@ -93,13 +93,13 @@ says so on screen: tell the room the numbers are made up and a pilot would give 
 The demo rooms below have **no sample ticket**, so each repair is a new ticket (not "already reported").
 
 1. **Question (no sign-in needed):** "Can my friend stay over this weekend?" -> answer + handbook page.
-2. **Sign in:** open **👤 Sign in** at the top and tap the demo student **Maria · Thompson 1230**.
+2. **Sign in:** click **Sign in** (top right) and tap the demo student **Maria Garcia · Thompson 1230**.
    "Repairs need a name so staff know who to contact. In the pilot this is the Avila Microsoft login."
 3. **Voice repair:** tap the mic, say *"The heater in my room isn't working,"* tap stop.
-   Tap **📍 Thompson Hall, room 1230** (her room, one tap). No heat can't wait, so it's an **EMERGENCY repair**:
+   Tap **My room · Thompson Hall, room 1230** (her room, one tap). No heat can't wait, so it's an **EMERGENCY repair**:
    red on the dashboard, and the student is told to contact the RA on duty after hours.
    **Switch screens: the ticket is already on the dashboard, with Maria's name.**
-4. **Tap-only repair:** 🔧 Report a repair -> 💧 Leak / plumbing -> 📍 Thompson Hall, room 1230.
+4. **Tap-only repair:** Report a repair -> Leak / plumbing -> My room · Thompson Hall, room 1230.
    No sentences to type, no waiting for the AI.
 5. **Another language:** type *"Mi baño tiene una fuga en Wylie 1470"*. The answer comes
    back in Spanish; the ticket is saved in English for staff.
@@ -202,6 +202,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.24-tracker` | Ticket cards show a progress tracker (Submitted -> Assigned -> In Progress -> Resolved); trust badges |
 | `v1.25-board` | Dashboard Board view, card tiles and LIVE marker; new "How it works" page |
 | `v1.26-privacy` | Students can only look up their own tickets; the same answer for any other number |
+| `v1.27-classic` | Calm, professional first page: university header, no emoji, sign-in at the top right |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step
