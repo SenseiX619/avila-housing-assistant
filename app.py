@@ -3,9 +3,10 @@ app.py - the front door. Run the whole app with:
 
     streamlit run app.py
 
-It sets up two pages and the sidebar menu between them:
+It sets up three pages and the sidebar menu between them:
   - Student Assistant  (views/student_chat.py)    - voice + text chat for students
   - Staff Dashboard    (views/staff_dashboard.py) - live tickets for housing staff
+  - How it works       (views/how_it_works.py)    - the explainer: flow, safety, privacy, pilot
 """
 
 import streamlit as st
@@ -15,5 +16,6 @@ st.set_page_config(page_title="Avila Housing Assistant", page_icon="🦅", layou
 page = st.navigation([
     st.Page("views/student_chat.py", title="Student Assistant", icon="🦅", default=True),
     st.Page("views/staff_dashboard.py", title="Staff Dashboard", icon="🛠️"),
+    st.Page("views/how_it_works.py", title="How it works", icon="ℹ️"),      # the explainer for leaders
 ])
 page.run()

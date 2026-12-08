@@ -1270,6 +1270,28 @@ class Screens(unittest.TestCase):
         self.assertIn("&lt;img src=x onerror=alert(1)&gt; sink", card)
         self.assertNotIn("<img", card)
 
+    def test_board_view_shows_the_pipeline(self):
+        """dashboard Board view: one column per status with its count, tickets as cards (resolved included)"""
+        TicketStore().reset_demo()
+        board = self.dashboard()
+        board.radio(key="view").set_value("🗂️ Board").run()
+        self.assertFalse(board.exception, board.exception)
+        html_parts = " ".join(m.value for m in board.markdown)
+        for status, count in [("Submitted", 3), ("Assigned", 3), ("In Progress", 1), ("Resolved", 5)]:
+            self.assertIn(f"<div class='bhead'>{status}<span>{count}</span></div>", html_parts)
+        self.assertIn("AV-1012", html_parts)
+        self.assertEqual(len(board.dataframe), 0, "the board replaces the table")
+
+    def test_how_it_works_page(self):
+        """the explainer page loads and covers the flow, safety, privacy and the pilot"""
+        at = AppTest.from_file(str(ROOT / "views" / "how_it_works.py"), default_timeout=60)
+        at.run()
+        self.assertFalse(at.exception, at.exception)
+        text = " ".join(m.value for m in at.markdown)
+        for part in ["Rules decide", "Emergencies first", "Never makes up a policy", "Names stay out of the AI",
+                     "One hall, one semester", config.CAMPUS_SAFETY_PHONE]:
+            self.assertIn(part, text)
+
     def test_emergency_alert_on_the_dashboard(self):
         """(d) on screen: an emergency shows as a red alert at the top of the dashboard"""
         self.chat("There's smoke coming from an outlet in Buchanan 502")

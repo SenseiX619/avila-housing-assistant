@@ -107,6 +107,7 @@ The demo rooms below have **no sample ticket**, so each repair is a new ticket (
    (911 if there are flames or someone is hurt), then an EMERGENCY ticket, with call buttons.
    A real fire ("There's a fire in my kitchen") gets 911 first. Point out: emergencies never need a sign-in.
 7. **Dashboard:** point at the ⚠️ OVERDUE flags: "these are Avila's own deadlines from the handbook."
+   Switch the view from **📋 Table** to **🗂️ Board**: every ticket as a card, in one column per step.
    Then the **How we're doing** row: average response time, average time to fix, how many were fixed on
    time, and how many students confirmed the fix. The chart shows requests per hall, open and resolved.
 8. **Closing the loop:** keep the student chat open. On the dashboard, under **Update a ticket**, pick the
@@ -115,6 +116,9 @@ The demo rooms below have **no sample ticket**, so each repair is a new ticket (
    **✅ Confirmed fixed** (turn on "Show resolved tickets"). Tapping **❌ No** reopens it instead.
 9. **A person when it matters:** in the chat, tap **🙋 Talk to a person** and type a question. On the dashboard,
    under **🙋 Questions for a person**, type an answer and click **Send answer**: it appears in the chat.
+
+**For the Q&A:** open the **ℹ️ How it works** page (third in the menu). It shows the flow, safety, privacy
+and the pilot on one screen - point at it when the questions start.
 
 **Before you present:** run `run.bat` 30 minutes early, test the mic in the room, and keep
 a screen recording of the demo as a backup. In the browser, click the mic icon in the address
@@ -196,6 +200,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.22-safety-nets` | Failed staff emails show on the dashboard with a Retry button; Reset demo backs up first |
 | `v1.23-sign-in` | Students sign in (name + Avila email, demo students) to report repairs; Sample data label |
 | `v1.24-tracker` | Ticket cards show a progress tracker (Submitted -> Assigned -> In Progress -> Resolved); trust badges |
+| `v1.25-board` | Dashboard Board view, card tiles and LIVE marker; new "How it works" page |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step

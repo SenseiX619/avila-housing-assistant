@@ -6,6 +6,7 @@ voice or chat shows up here live.
 """
 
 import hmac
+import html
 from datetime import datetime
 
 import pandas as pd
@@ -22,9 +23,28 @@ PURPLE = "#4B2A7B"
 # validate_palette.py: colour-blind safe, distinct, and at least 3:1 against the white page.
 OPEN_COLOR, RESOLVED_COLOR = "#6B3FA0", "#B8860B"
 
+st.markdown("""<style>
+  /* number tiles as cards, readable from the back of a room */
+  [data-testid="stMetric"] {background: #fff; border: 1px solid #E3DDEC; border-top: 4px solid #6B3FA0;
+                            border-radius: 12px; padding: 10px 14px 8px; box-shadow: 0 1px 4px rgba(75,42,123,.10);}
+  .live {display: inline-flex; align-items: center; gap: 6px; float: right; margin-top: 6px; background: rgba(255,255,255,.15);
+         color: #fff; font-size: .75rem; font-weight: 700; letter-spacing: .08em; padding: 3px 10px; border-radius: 999px;}
+  .live i {width: 9px; height: 9px; border-radius: 50%; background: #3FD07A; animation: pulse 1.6s infinite;}
+  @keyframes pulse {0% {box-shadow: 0 0 0 0 rgba(63,208,122,.7);} 70% {box-shadow: 0 0 0 8px rgba(63,208,122,0);}
+                    100% {box-shadow: 0 0 0 0 rgba(63,208,122,0);}}
+  @media (prefers-reduced-motion: reduce) {.live i {animation: none;}}
+  /* Board view: tickets as cards in one column per status */
+  .bhead {font-weight: 700; color: #4B2A7B; border-bottom: 3px solid #6B3FA0; padding-bottom: 4px; margin-bottom: 6px;}
+  .bhead span {background: #F4EFFA; border-radius: 999px; padding: 0 8px; margin-left: 4px; font-size: .8rem;}
+  .bcard {background: #fff; border: 1px solid #E3DDEC; border-left: 5px solid #6B3FA0; border-radius: 8px;
+          padding: 7px 9px; margin-bottom: 7px; font-size: .82rem; line-height: 1.3;}
+  .bcard b {color: #4B2A7B;} .bcard small {color: #666;}
+  .bmore {font-size: .78rem; color: #888; text-align: center;}
+</style>""", unsafe_allow_html=True)
 st.markdown(f"""
 <div style="background:linear-gradient(90deg,{PURPLE},#6B3FA0);color:#fff;padding:16px 22px;
             border-radius:14px;margin-bottom:10px">
+  <span class="live"><i></i>LIVE</span>
   <h2 style="color:#fff;margin:0">🛠️ Housing Staff Dashboard</h2>
   <p style="color:#F2C14E;margin:4px 0 0 0;font-weight:600">
      Live maintenance tickets - deadlines from the Housing Handbook (urgent: 2 days, regular: 2 weeks)</p>
@@ -173,9 +193,17 @@ def live_board() -> None:
 
     buildings = st.multiselect("Filter by building", config.BUILDINGS, key="bfilter")
     show_resolved = st.toggle("Show resolved tickets", value=False, key="resolved")
-    rows = [t for t in tickets
-            if (not buildings or t["building"] in buildings) and (show_resolved or t["status"] != "Resolved")]
+    view = st.radio("View", ["📋 Table", "🗂️ Board"], horizontal=True, key="view", label_visibility="collapsed")
+    in_buildings = [t for t in tickets if not buildings or t["building"] in buildings]
+    if view == "🗂️ Board":                     # the whole pipeline at a glance (resolved column included)
+        board(in_buildings)
+    else:
+        ticket_table([t for t in in_buildings if show_resolved or t["status"] != "Resolved"])
+    building_charts(tickets, open_tickets)
+    st.caption(f"Auto-refreshes every 5 seconds · last update {datetime.now().strftime('%I:%M:%S %p')}")
 
+
+def ticket_table(rows: list[dict]) -> None:
     table = pd.DataFrame([{
         "Ticket": t["code"],
         "Flag": badge(t),
@@ -194,6 +222,24 @@ def live_board() -> None:
         "Due by": st.column_config.TextColumn(width=65), "Issue": st.column_config.TextColumn(width=210),
         "Where": st.column_config.TextColumn(width=135), "Student": st.column_config.TextColumn(width=110)})
 
+
+def board(tickets: list[dict]) -> None:
+    """The pipeline as cards: one column per status, newest first, so leaders see where everything stands."""
+    colour = {"emergency": "#C0392B", "urgent": "#B9510E"}
+    e = lambda value: html.escape(str(value or ""))
+    for column, status in zip(st.columns(len(STATUSES)), STATUSES):
+        here = [t for t in tickets if t["status"] == status]
+        cards = "".join(
+            f"<div class='bcard' style='border-left-color:{colour.get(t['urgency'], '#6B3FA0')}'>"
+            f"<b>{e(t['code'])}</b> · {e(badge(t))}<br>{e(t['issue'])}<br>"
+            f"<small>📍 {e(t['building'])} {e(t['room'])}{' · 👷 ' + e(t['assigned_to']) if t['assigned_to'] else ''}"
+            f"</small></div>" for t in here[:6])
+        more = f"<div class='bmore'>+ {len(here) - 6} more</div>" if len(here) > 6 else ""
+        column.markdown(f"<div class='bhead'>{status}<span>{len(here)}</span></div>{cards}{more}",
+                        unsafe_allow_html=True)
+
+
+def building_charts(tickets: list[dict], open_tickets: list[dict]) -> None:
     left, right = st.columns(2)
     with left:
         # Every request, open and resolved, per hall: which building keeps having problems.
@@ -210,7 +256,6 @@ def live_board() -> None:
             st.caption("Open tickets by category")
             by_category = pd.Series([t["category"] for t in open_tickets]).value_counts()
             st.bar_chart(by_category, color=OPEN_COLOR, horizontal=True, x_label="", y_label="Open tickets")
-    st.caption(f"Auto-refreshes every 5 seconds · last update {datetime.now().strftime('%I:%M:%S %p')}")
 
 
 live_board()

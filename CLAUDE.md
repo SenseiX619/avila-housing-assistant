@@ -54,7 +54,8 @@ speech-to-text: whisper-large-v3-turbo), SQLite, rank_bm25 keyword search, pypdf
 ## File map
 - app.py: front door, st.navigation with two pages
 - views/student_chat.py: chat screen (mic + text input, ticket cards)
-- views/staff_dashboard.py: live staff dashboard
+- views/staff_dashboard.py: live staff dashboard (Table or Board view)
+- views/how_it_works.py: static explainer for leaders (flow, safety, privacy, pilot). Keep every claim TRUE.
 - agent.py: the brain. ANALYZE (one AI call returns JSON: intent, language, English search
   keywords, ticket fields) then ACT (plain Python decides). 5 intents: question,
   maintenance, emergency, ticket_status, smalltalk.

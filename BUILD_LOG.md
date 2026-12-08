@@ -820,3 +820,25 @@ products leaders may have seen.
 **Tested:** 119 offline checks (2 new: the tracker follows staff updates; typed HTML can't run). Looked at it in
 the practice copy at phone size (375 wide) and projector size (1280x800). Fixed on the way: the tracker's line ran
 through the current step's dot; the badges took three rows on a phone (shorter words now).
+
+---
+
+## v1.25-board - A dashboard made for the projector, and a page that explains it all
+
+**Why (Sensei, Dec 7):** visual pass 2 before the Dec 9 presentation - easier to understand at a glance.
+
+**What (looks and explanation only - nothing the agent decides changed):**
+- **Board view** on the dashboard (switch from 📋 Table to 🗂️ Board): one column per step - Submitted, Assigned,
+  In Progress, Resolved - with a count, and every ticket as a card (flag, room, team). The whole pipeline at a glance.
+- The number tiles are cards, and the banner has a pulsing **● LIVE** marker (still for people who turn animations off).
+- **New page: ℹ️ How it works.** The five steps from a student's message to a fixed repair, safety by design,
+  privacy by design, and what a pilot looks like. Static text: no AI or database, so it can't break on stage.
+  Every claim was checked against the code; one wasn't true ("students only see their own tickets" - anyone
+  with a ticket number can look it up) and was rewritten.
+
+**What broke along the way:** moving the table into its own function left an `else:` in the wrong place, and the
+whole dashboard stopped loading. The tests caught it at once (17 failed); fixed before anything was shown.
+
+**Tested:** 121 offline checks (2 new: Board view columns and counts; the How it works page). Looked at it in the
+practice copy: the dashboard and Board view at projector size (1280x800), the Board view surviving the 5-second
+refresh, and How it works at projector and phone size.
