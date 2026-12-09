@@ -949,3 +949,19 @@ heater is still an emergency; open a ticket -> panel, save -> table updates; Clo
 board card; the student's words can't inject HTML; no emoji on the dashboard). Clicked through it in the practice
 copy (its own database, emails off) at 1440x900: row click, Board Open, a menu left open for 7 seconds stays open,
 Save, Close, X.
+
+## v1.30-villas - Villa Ventura rooms 100-361; "AC" keeps its capitals
+
+**Why (Sensei, Dec 9):** "check if there are any errors in it and make it working 100%", on presentation day.
+
+**What:**
+- Villa Ventura rooms are in the 100s, 200s and 300s, up to 361 (Sensei, Nov 20). config.ROOM_RANGES said 200-300,
+  so real rooms like Villa 150 and 350 were refused. Now 100-361, both ends included. No other hall overlaps it.
+- Tapping Report a repair -> AC answered "Got it: aC not working." (the first letter was lowered for every issue).
+  Now a word that starts with two capitals (AC) is left alone; "No heat" still reads "no heat".
+
+**Tests:** room ranges updated (100, 150, 350, 361 are Villas; 99, 362, 399 are not), the spoken "3-2" test now
+expects 100-361, and a new test checks the AC wording. 134 offline tests pass. The full demo (Maria Garcia ->
+heater -> Thompson 1230 -> Staff Dashboard: Assigned, Heating & AC -> Maria's chat updates by itself) was run in a
+practice copy with emails off.
+

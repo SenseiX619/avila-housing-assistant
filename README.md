@@ -206,6 +206,7 @@ Every step is a Git tag. Read `BUILD_LOG.md` alongside:
 | `v1.27-classic` | Calm, professional first page: university header, no emoji, sign-in at the top right |
 | `v1.28-name` | The name up front: "Avila University · Housing & Maintenance Assistant"; fewer distractions |
 | `v1.29-staff-tool` | No heat = urgent (not emergency); click a ticket on the dashboard to manage it; no emoji |
+| `v1.30-villas` | Villa Ventura rooms 100-361 (real rooms like 150 were refused); "AC" no longer shows as "aC" |
 
 ```
 git checkout v0.3-qa-chat          # see the app as it was at that step

@@ -400,14 +400,26 @@ class AgentFlows(unittest.TestCase):
         return mock.patch("llm.chat_json", no_ai), mock.patch("llm.chat", no_ai)
 
     def test_room_ranges(self):
-        """Thompson 1100-1300, Wylie 1400-1600, Buchanan 400-600, Villa Ventura 200-300 (both ends included)"""
+        """Thompson 1100-1300, Wylie 1400-1600, Buchanan 400-600, Villa Ventura 100-361 (both ends included)"""
         for room, hall in [("1100", "Thompson Hall"), ("1300", "Thompson Hall"), ("1400", "Wylie Hall"),
                            ("1600", "Wylie Hall"), ("400", "Buchanan Hall"), ("600", "Buchanan Hall"),
-                           ("200", "Villa Ventura"), ("300", "Villa Ventura"), ("Room 1450", "Wylie Hall"),
+                           ("100", "Villa Ventura"), ("150", "Villa Ventura"), ("350", "Villa Ventura"), ("361", "Villa Ventura"), ("Room 1450", "Wylie Hall"),
                            ("14-50", "Wylie Hall"), ("1210b", "Thompson Hall")]:
             self.assertEqual(agent.hall_for_room(room), hall, room)
-        for room in ["1099", "1301", "1350", "700", "199", "3-2", "B12", "99999", "", None]:
+        for room in ["1099", "1301", "1350", "700", "99", "362", "399", "3-2", "B12", "99999", "", None]:
             self.assertIsNone(agent.hall_for_room(room), room)
+
+    def test_ac_button_keeps_its_capitals(self):
+        """Repair -> AC: 'Got it: AC not working' (it used to say 'aC'), and 'No heat' still reads 'no heat'"""
+        json_off, chat_off = self.no_ai()
+        with json_off, chat_off:
+            self.say(agent.REPAIR)
+            reply = self.say("❄️ AC")
+        self.assertIn("Got it: AC not working.", reply.text)
+        with json_off, chat_off:
+            self.say(agent.REPAIR)
+            reply = self.say("🔥 No heat")
+        self.assertIn("Got it: no heat.", reply.text)
 
     def test_invalid_room_is_asked_again(self):
         """'Wylie 99999' -> no ticket, says Wylie's rooms are 1400-1600 and asks again; '1450' -> the ticket"""
@@ -427,7 +439,7 @@ class AgentFlows(unittest.TestCase):
                                                                issue="Heater not working")):
             reply = self.say("Villa Ventura, room three to two", channel="voice")
         self.assertEqual(reply.kind, "ask_details")
-        self.assertIn("200-300", reply.text)
+        self.assertIn("100-361", reply.text)
         self.assertEqual(self.store.all(), [])
 
     def test_room_in_the_wrong_hall_offers_the_right_one(self):

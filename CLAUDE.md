@@ -13,7 +13,7 @@ not to rebuild it. I'm learning, so explain every change in plain English.
 - Answers housing questions ONLY from the official 2026-27 Avila Housing Handbook, with page citations.
 - Creates maintenance tickets: asks only for missing details (issue, building, room), then saves a ticket like AV-1001.
 - Rooms must match the hall (config.ROOM_RANGES): Thompson 1100-1300, Wylie 1400-1600, Buchanan 400-600,
-  Villa Ventura ("the Villas") 200-300. A room alone fills in the hall; a room that doesn't fit is asked for again.
+  Villa Ventura ("the Villas") 100-361 (v1.30; was 200-300, which refused real rooms like 150). A room alone fills in the hall; a room that doesn't fit is asked for again.
 - Emergencies: safety message FIRST, then an emergency ticket. Who to call follows the handbook
   (printed p. 23) and my call on Nov 2: a real fire, someone hurt, gas or carbon monoxide -> 911 first,
   then Campus Safety at 816-985-6079. Smoke, sparks, flooding, beeping -> Campus Safety first, 911 if

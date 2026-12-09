@@ -621,7 +621,9 @@ class HousingAgent:
                 ask = "Sorry to hear that. What's the problem? Tap one, or tell me in your own words."
                 options = [*ISSUE_BUTTONS, SOMETHING_ELSE]
             elif "building" in missing:
-                issue = draft["issue"][:1].lower() + draft["issue"][1:]
+                issue = draft["issue"]
+                if not issue[1:2].isupper():          # "No heat" -> "no heat", but "AC not working" stays "AC"
+                    issue = issue[:1].lower() + issue[1:]
                 ask = f"Got it: {issue}. Where? Tap your hall" + (
                     ', or say it like "Thompson 1214".' if "room" in missing else ".")
                 options = config.BUILDINGS
